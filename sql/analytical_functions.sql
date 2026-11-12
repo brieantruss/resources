@@ -1,3 +1,4 @@
+/*
 WINDOW FRAME TYPES: ROWS VS. RANGE VS. GROUPS
 When an ORDER BY clause is added inside OVER(), SQL automatically applies a default hidden frame boundary: RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW. To look beyond this restriction or capture accurate intervals, you must explicitly declare your frame type.
 
@@ -26,9 +27,11 @@ HANDLING NULLS AND SORTING
 Ordering Nulls: By default, BigQuery, PostgreSQL, and Oracle treat NULL as the largest possible value (sorting to the bottom on ASC). SQL Server and MySQL treat it as the smallest value (sorting to the top on ASC). Use NULLS FIRST or NULLS LAST to explicitly dictate this behavior.
 
 Value Filtering: Value-navigation functions (FIRST_VALUE, LAST_VALUE, LAG, LEAD) default to RESPECT NULLS. If they hit an empty cell, they output NULL. Specifying IGNORE NULLS bypasses empty cells entirely, continuing down the frame partition until a populated data point is discovered.
+*/
 
-RANKING
-ROW_NUMBER
+# RANKING
+
+## ROW_NUMBER
 SELECT
 date,
 sleep_stage_rank,
@@ -55,7 +58,7 @@ order by conditions
 
 ;
 
-RANK
+## RANK
 select
 rank() over (order by total_steps desc) as steps_rank,
 date,
@@ -64,7 +67,7 @@ FROM my-data-479716.mysql_health_stats.view_summary
 
 ;
 
-DENSE_RANK
+## DENSE_RANK
 select
 dense_rank() over (order by total_steps desc) as steps_dense_rank,
 date,
@@ -75,8 +78,9 @@ order by steps_dense_rank
 
 ;
 
-VALUE
-LAG
+# VALUE
+
+##LAG
 SELECT
 date,
 lag(total_steps,1) over(order by date) as prev_day_steps,
@@ -88,7 +92,7 @@ LIMIT 1000
 
 ;
 
-LEAD
+##LEAD
 SELECT
 date,
 total_steps,
@@ -100,7 +104,7 @@ LIMIT 1000
 
 ;
 
-FIRST_VALUE
+##FIRST_VALUE
 SELECT
 user_id,
 event_name,
@@ -113,7 +117,7 @@ FROM project.dataset.user_events
 
 ;
 
-LAST_VALUE
+##LAST_VALUE
 SELECT
 user_id,
 event_name,
@@ -126,10 +130,26 @@ FROM project.dataset.user_events
 
 ;
 
-DISTRIBUTION
-NTILE
+# DISTRIBUTION
+
+## NTILE
 select
-stage,
+stage,WITH RECURSIVE hierarchy_path AS (
+    -- 1. ANCHOR MEMBER: Runs once to set the initial state (the seed)
+    SELECT emp_id, manager_id, name, 1 AS depth
+    FROM employees
+    WHERE manager_id IS NULL  -- Start at the root (e.g., CEO)
+
+    UNION ALL
+
+    -- 2. RECURSIVE MEMBER: References the CTE itself (hierarchy_path)
+    -- Joins the current iteration's results back to the base table
+    SELECT e.emp_id, e.manager_id, e.name, h.depth + 1
+    FROM employees e
+    JOIN hierarchy_path h ON e.manager_id = h.emp_id
+)
+-- 3. TERMINATION: Implicitly stops when the recursive member yields 0 rows
+SELECT * FROM hierarchy_path;
 date,
 sum(cast(duration_hours as decimal)) as time_asleep,
 ntile(4) over (partition by date order by sum(cast(duration_hours as decimal))) as time_quartile
@@ -140,7 +160,7 @@ group by 1,2
 
 ;
 
-PERCENT_RANK
+## PERCENT_RANK
 SELECT
 test_score,
 -- Calculates percentile.
@@ -150,8 +170,9 @@ FROM project.dataset.student_scores
 
 ;
 
-AGGREGATES
-SUM
+# AGGREGATES
+
+## SUM
 sum with partitioned totals
 SELECT
 date,
@@ -168,7 +189,7 @@ LIMIT 1000
 
 ;
 
-AVG
+## AVG
 running avg with rows
 select
 date,
@@ -211,7 +232,7 @@ order by 1
 
 ;
 
-MIN
+## MIN
 select
 min(total_steps) as minimum_steps
 FROM my-data-479716.mysql_health_stats.view_summary
@@ -224,3 +245,22 @@ max(total_steps) as maximum_steps
 FROM my-data-479716.mysql_health_stats.view_summary
 
 ;
+
+# RECURSIVE CTES
+
+WITH RECURSIVE hierarchy_path AS (
+    -- 1. ANCHOR MEMBER: Runs once to set the initial state (the seed)
+    SELECT emp_id, manager_id, name, 1 AS depth
+    FROM employees
+    WHERE manager_id IS NULL  -- Start at the root (e.g., CEO)
+
+    UNION ALL
+
+    -- 2. RECURSIVE MEMBER: References the CTE itself (hierarchy_path)
+    -- Joins the current iteration's results back to the base table
+    SELECT e.emp_id, e.manager_id, e.name, h.depth + 1
+    FROM employees e
+    JOIN hierarchy_path h ON e.manager_id = h.emp_id
+)
+-- 3. TERMINATION: Implicitly stops when the recursive member yields 0 rows
+SELECT * FROM hierarchy_path;
