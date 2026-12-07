@@ -366,3 +366,55 @@ sudo prime-select nvidia
 ## Reinstall drivers
 sudo apt purge '^nvidia-.*'
 sudo ubuntu-drivers install
+
+
+# Network Monitoring
+
+## Install All Tools (Ubuntu/Debian)
+
+sudo apt update && sudo apt install -y nethogs iftop tcpdump
+
+## Bandwidth by Process (nethogs)
+
+### Run
+
+sudo nethogs
+
+### Output & Use Case
+Groups live upload/download speeds (`SENT` / `RECEIVED`) by exact program (`PID`, `USER`, `PROGRAM`) and interface (`DEV`). Use to immediately identify which local app or background script is hogging bandwidth or sending unexpected traffic.
+
+## Bandwidth by Remote Host (iftop)
+
+### Run
+
+sudo iftop -nP
+
+### Output & Use Case
+Shows live upload (`=>`) and download (`<=`) rates per external IP and port across 2s, 10s, and 40s rolling averages, plus cumulative `TX`/`RX` totals. Use to see which remote server is consuming bandwidth or verify traffic is routing through the right IP/VPN.
+
+## Active Sockets & Listening Ports (ss)
+
+### Run (Pre-installed)
+
+ss -tunap
+
+### Output & Use Case
+Lists all open TCP/UDP sockets, states (`LISTEN`, `ESTAB`, `TIME-WAIT`), send/receive queues (`Send-Q`/`Recv-Q`), local/peer addresses, and owning processes. Use to check if a local service/API is listening on the right port and interface or diagnose port conflicts and queued bottlenecks.
+
+## Total Interface Stats (ip -s link)
+
+### Run (Pre-installed)
+
+ip -s link
+
+### Output & Use Case
+Displays cumulative transmitted/received bytes and packets per interface alongside `errors` and `dropped` counters. Use to check total data volume since boot or spot hardware/driver/cable packet drops without installing extra tools.
+
+## Raw Packet Inspection (tcpdump)
+
+### Run
+
+sudo tcpdump -i eth0 -n port 80
+
+### Output & Use Case
+Captures live individual packets with timestamps, source/destination IPs and ports, TCP flags (`[S]`, `[S.]`, `[.]`, `[P.]`, `[F.]`, `[R]`), and payload length. Use for deep protocol debugging when connections hang, drop, or reset (`RST`), or to verify firewall rules and DNS traffic.
